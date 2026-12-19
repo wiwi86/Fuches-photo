@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Réglages photo">
+<meta name="theme-color" content="#0c0f12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Fiches réglages photo</title>
+<meta name="claude:search" content="Application de fiches de réglages photo par scène pour un reflex Canon EOS 2000D et un iPhone 17. On choisit une scène (paysage, coucher de soleil, voie lactée, lune, cascade, portrait, animal en mouvement, macro, feux d’artifice…) et l’appareil, puis on lit les réglages exacts façon écran d’appareil photo, avec les étapes et une astuce. Inclut un calcul du temps de pose maximal pour des étoiles nettes et des favoris.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121519);--ink:light-dark(#14171c,#eceef1);--mut:light-dark(#5d6570,#9aa3ad);--line:light-dark(#e3e6ea,#262b31);--soft:light-dark(#f3f4f6,#1a1e23);--panel:#0c0f12;--canon:light-dark(#c8102e,#ff4d5e);--apple:light-dark(#0066cc,#4da3ff);--acc:var(--canon)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-dev=iphone]{--acc:var(--apple)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-dev="canon">
+
+<style>
+header{background:var(--panel);color:#fff;padding:18px 0 14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px);font-weight:700}
+header p{margin:4px 0 0;color:#a9b1bb;font-size:15px}
+.seg{display:flex;background:#1d2228;border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;color:#c9ced5;min-height:44px;padding:0 16px;border-radius:9px;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:#0c0f12}
+.seg button[aria-pressed=true] i{background:var(--acc)}
+.seg i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#59616b;margin-right:8px;vertical-align:middle}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Fiches réglages photo</h1>
+      <p>Choisissez l’appareil, puis la scène.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Appareil">
+      <button id="b-canon" data-dev="canon" aria-pressed="true"><i></i>Canon EOS 2000D</button>
+      <button id="b-iphone" data-dev="iphone" aria-pressed="false"><i></i>iPhone 17</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.strip{background:var(--panel);padding:0 0 14px;position:relative}
+.strip .wrap{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;flex:1;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;scroll-snap-align:start;border:1px solid #2c333b;background:#161a1f;color:#d7dbe0;border-radius:999px;min-height:40px;padding:0 14px;font-size:15px;white-space:nowrap}
+.chips button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.nav{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #2c333b;background:#161a1f;color:#fff;font-size:20px}
+@media(max-width:600px){.nav{display:none}}
+</style>
+<div class="strip">
+  <div class="wrap">
+    <button class="nav" id="prev" aria-label="Scène précédente">‹</button>
+    <div class="chips" id="chips" role="tablist" aria-label="Scènes"></div>
+    <button class="nav" id="next" aria-label="Scène suivante">›</button>
+  </div>
+</div>
+
+<style>
+.fiche{padding:22px 0 8px}
+.fhead{display:flex;gap:12px;align-items:start;justify-content:space-between;margin-bottom:14px}
+.fhead small{color:var(--acc);font-weight:600;font-size:14px}
+.fhead h2{font-size:clamp(32px,6vw,52px);font-weight:700;margin-top:2px}
+.fav{flex:none;min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:22px;line-height:1}
+.fav[aria-pressed=true]{color:#f5b400;border-color:#f5b400}
+.lcd{background:var(--panel);color:#fff;border-radius:18px;padding:16px;display:grid;gap:14px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:#161b20;border-radius:12px;padding:12px 14px}
+.tile span{display:block;color:#8e98a3;font-size:13px}
+.tile b{display:block;font:600 clamp(26px,5vw,38px)/1.05 "Barlow Condensed",sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.tile em{display:block;font-style:normal;color:var(--acc);font-size:13px;margin-top:4px;filter:brightness(1.35)}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+@media(max-width:700px){.rows{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid #222830;font-size:15px}
+.row span{color:#8e98a3;flex:none}
+.row b{font-weight:500;text-align:right}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;margin-top:18px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font-size:24px;margin-bottom:8px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 15px/28px Barlow,sans-serif;text-align:center}
+.tip{background:var(--soft);border-left:4px solid var(--acc);border-radius:0 12px 12px 0;padding:14px 16px}
+.tip p{margin:0}
+.both{margin-top:12px;font-size:15px;color:var(--mut)}
+.both button{border:0;background:none;color:var(--acc);font-weight:600;padding:0;text-decoration:underline;min-height:32px}
+</style>
+<main class="wrap fiche" id="fiche" tabindex="-1">
+  <div class="fhead">
+    <div><small id="f-cat"></small><h2 id="f-nom"></h2></div>
+    <button class="fav" id="fav" aria-pressed="false" aria-label="Ajouter aux favoris">☆</button>
+  </div>
+  <div class="lcd">
+    <div class="big" id="big"></div>
+    <div class="rows" id="rows"></div>
+  </div>
+  <div class="cols">
+    <section><h3>Étape par étape</h3><ol class="steps" id="steps"></ol></section>
+    <section><h3>Astuce</h3><div class="tip"><p id="tip"></p></div><p class="both" id="both"></p></section>
+  </div>
+</main>
+
+<style>
+.all{padding:28px 0 8px}
+.all .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:6px}
+.all h2{font-size:34px}
+.all input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:0 14px;width:min(100%,320px)}
+.cat{margin-top:16px}
+.cat h3{font:600 15px Barlow,sans-serif;color:var(--mut);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+.grid button{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:52px;padding:10px 14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.grid button[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.grid button i{font-style:normal;color:#f5b400}
+.empty{color:var(--mut)}
+</style>
+<section class="wrap all">
+  <div class="top">
+    <h2>Toutes les scènes</h2>
+    <input id="q" type="search" placeholder="Chercher : lune, chien, neige…" aria-label="Chercher une scène">
+  </div>
+  <div id="cats"></div>
+</section>
+
+<style>
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:28px 0}
+@media(max-width:800px){.tools{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{font-size:30px;margin-bottom:6px}
+.card p{margin:6px 0}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.calc label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.calc input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.calc select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px}
+.res{display:flex;gap:12px;flex-wrap:wrap}
+.res div{flex:1 1 140px;background:var(--soft);border-radius:12px;padding:10px 14px}
+.res span{font-size:13px;color:var(--mut)}
+.res b{display:block;font:700 34px/1.05 "Barlow Condensed",sans-serif}
+.res .main b{color:var(--acc)}
+.tri{display:grid;gap:10px;margin-top:10px}
+.tri div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;align-items:start}
+.tri b{font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1.1}
+.tri p{margin:0;font-size:15px}
+.note{font-size:14px;color:var(--mut);padding:0 0 32px}
+</style>
+<section class="wrap tools">
+  <div class="card" id="astro">
+    <h2>Étoiles nettes : pose maximale</h2>
+    <p>Au-delà de ce temps, les étoiles deviennent des petits traits à cause de la rotation de la Terre. Calculé pour le capteur du 2000D.</p>
+    <div class="calc">
+      <label for="fl">Zoom : <strong id="flv">18 mm</strong><input id="fl" type="range" min="18" max="55" step="1" value="18"></label>
+      <label for="ap">Ouverture<select id="ap"><option>3.5</option><option>4</option><option>4.5</option><option>5</option><option>5.6</option></select></label>
+    </div>
+    <div class="res">
+      <div class="main"><span>Réglez sur le 2000D</span><b id="r-set">—</b></div>
+      <div><span>Calcul précis (NPF)</span><b id="r-npf">—</b></div>
+      <div><span>Règle des 500</span><b id="r-500">—</b></div>
+    </div>
+  </div>
+  <div class="card" id="iph">
+    <h2>À savoir sur l’iPhone 17</h2>
+    <p>Deux objectifs : ultra grand-angle <strong>0,5×</strong> (13 mm, 48 Mpx, fait aussi la macro) et principal <strong>1×</strong> (24 mm, 48 Mpx). Le <strong>2×</strong> est un recadrage du principal, sans perte visible.</p>
+    <p>L’appareil photo d’Apple ne laisse pas choisir l’ISO ni la vitesse : on agit sur l’exposition (le petit soleil), le mode Nuit, le Live Photo et le style. Le format RAW (ProRAW) est réservé aux modèles Pro ; pour du RAW sur le 17, il faut une appli comme Halide ou Lightroom.</p>
+  </div>
+  <div class="card">
+    <h2>Les 3 réglages en clair</h2>
+    <div class="tri">
+      <div><b>Ouverture</b><p>Petit chiffre (f/3.5) = fond flou, plus de lumière. Grand chiffre (f/8–f/11) = tout est net.</p></div>
+      <div><b>Vitesse</b><p>Rapide (1/1000) = mouvement figé. Lente (1 s et plus) = eau filée, trépied obligatoire.</p></div>
+      <div><b>ISO</b><p>100 = image propre en plein jour. Plus on monte, plus il y a de grain. Sur le 2000D, restez à 1600 ou moins si possible.</p></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Mémo Canon 2000D</h2>
+    <p><strong>Av</strong> : vous choisissez l’ouverture, l’appareil la vitesse. <strong>Tv</strong> : l’inverse. <strong>M</strong> : vous choisissez tout.</p>
+    <p>Vitesse de 30 s à 1/4000. Au-delà de 30 s : pose B en mode M, avec une télécommande ou l’appli Canon Camera Connect. Flash intégré jusqu’à 1/200.</p>
+    <p>Sur trépied : stabilisateur de l’objectif sur OFF (s’il a l’interrupteur) et retardateur 2 s.</p>
+  </div>
+</section>
+<p class="wrap note">Réglages prévus pour l’objectif de kit 18-55 mm f/3.5-5.6 du 2000D. Les valeurs sont un point de départ : vérifiez la première photo et ajustez. Les noms de menus d’iOS peuvent changer légèrement d’une version à l’autre.</p>
+
+<script>
+{
+const CAT=["Paysage","Nuit & ciel","Lumière difficile","Gens & animaux","Action","Ville & détails"];
+const CD={wb:"Auto",af:"One-Shot · collimateur central",me:"Évaluative",dr:"Vue par vue",st:"Standard",ex:"0",fmt:"RAW + JPEG L",tr:"Non"};
+const ID={fmt:"HEIF",nuit:"Auto",flash:"Désactivé",live:"Au choix",sty:"Standard",tim:"Non",tr:"Non"};
+const MODE={Av:"priorité ouverture",Tv:"priorité vitesse",M:"manuel"};
+const S=[
+{id:"paysage",n:"Paysage de jour",c:0,k:"montagne campagne mer",
+ C:{m:"Av",f:"f/8",t:"Auto",iso:"100",wb:"Lumière du jour",st:"Paysage",ex:"0 (−1/3 si ciel très clair)",
+  s:["Molette sur Av, ouverture f/8 : tout est net, du premier plan à l’horizon.","Zoomez entre 18 et 24 mm pour un grand champ.","Visez un point au premier tiers de la scène, appuyez à mi-course pour la mise au point, recadrez, déclenchez.","Regardez l’histogramme : rien ne doit toucher le bord droit, sinon le ciel est blanc."],
+  a:"Placez l’horizon sur le tiers haut ou bas, jamais au milieu. Un élément au premier plan (rocher, chemin, clôture) donne de la profondeur."},
+ I:{obj:"0,5× ou 1×",mode:"Photo",ex:"0 (−0,3 si ciel clair)",fmt:"HEIF Max 48 Mpx",
+  s:["Activez la grille et le niveau dans les réglages de l’appareil photo.","0,5× pour un grand paysage, 1× pour plus de détail.","Touchez l’horizon pour la mise au point, puis glissez le soleil vers le bas si le ciel est trop blanc.","Tenez le téléphone à deux mains et déclenchez avec le bouton Commande de l’appareil photo."],
+  a:"Le 48 Mpx garde le maximum de détails pour recadrer ensuite. Il s’active dans Réglages › Appareil photo › Formats (contrôle de la résolution), puis via le bouton HEIF MAX à l’écran."}},
+{id:"heure-doree",n:"Lever et coucher de soleil",c:0,k:"heure dorée golden",
+ C:{m:"Av",f:"f/8",t:"Auto",iso:"100",wb:"Ombre (réchauffe)",st:"Paysage",ex:"−2/3",tr:"Conseillé",
+  s:["Arrivez 30 min avant : la lumière change vite.","Balance des blancs sur Ombre pour garder les tons chauds.","Correction d’exposition −2/3 pour garder les couleurs du ciel.","Ne regardez pas le soleil dans le viseur tant qu’il est haut."],
+  a:"Pour une silhouette (arbre, personne) bien noire sur le ciel orange, descendez à −1 ou −2. Le RAW permet de rattraper les ombres ensuite."},
+ I:{obj:"1×",mode:"Photo",ex:"−0,3 à −0,7",fmt:"HEIF Max 48 Mpx",live:"Activé",sty:"Ambre ou Or",
+  s:["Touchez le ciel près du soleil.","Glissez le soleil vers le bas jusqu’à −0,7 : les couleurs deviennent plus fortes.","Essayez le style Ambre pour réchauffer l’image."],
+  a:"Les styles photographiques se changent après la prise dans Photos : rien n’est perdu si vous hésitez."}},
+{id:"cascade",n:"Cascade et rivière (eau filée)",c:0,k:"eau pose longue ruisseau",
+ C:{m:"Tv",f:"Auto (f/16–f/22)",t:"1/2 à 2 s",iso:"100",st:"Paysage",dr:"Retardateur 2 s",tr:"Obligatoire",
+  s:["Trépied, stabilisateur de l’objectif sur OFF.","Tv, ISO 100, vitesse 1 s. Si le chiffre d’ouverture clignote, il y a trop de lumière : passez à 1/2 s ou posez un filtre ND.","Faites la mise au point sur un rocher, puis basculez l’objectif en MF pour qu’elle ne bouge plus.","Retardateur 2 s et déclenchez."],
+  a:"Allez-y par temps couvert ou à l’ombre : en plein soleil, sans filtre gris (ND), impossible d’obtenir une pose longue. Un filtre ND8 suffit souvent."},
+ I:{obj:"1×",mode:"Photo + Live Photo",ex:"0",live:"Activé (obligatoire)",tim:"3 s",tr:"Conseillé",
+  s:["Activez Live Photo (le cercle en haut de l’écran).","Restez bien immobile pendant 3 s, ou posez le téléphone.","Dans Photos, ouvrez la photo, touchez « Live » en haut à gauche et choisissez « Pose longue »."],
+  a:"La même astuce marche pour les traînées de phares et pour faire disparaître les passants."}},
+{id:"heure-bleue",n:"Heure bleue et ville la nuit",c:1,k:"nuit ville lampadaires",
+ C:{m:"Av",f:"f/8",t:"Auto (4 à 15 s)",iso:"100",af:"One-Shot en visée écran",dr:"Retardateur 2 s",tr:"Obligatoire",
+  s:["Trépied, stabilisateur sur OFF.","Passez en visée sur l’écran (bouton Live View) : moins de vibrations.","Av, f/8, ISO 100 : l’appareil choisit seul une pose de plusieurs secondes.","Retardateur 2 s pour ne pas faire bouger l’appareil."],
+  a:"Le meilleur moment : 20 à 30 min après le coucher du soleil, ciel bleu profond et lampadaires allumés. À f/11–f/16, les lumières deviennent de petites étoiles."},
+ I:{obj:"1×",mode:"Photo (mode Nuit)",ex:"0",nuit:"Durée maximale",tim:"3 s",tr:"Conseillé",
+  s:["Posez le téléphone (trépied, muret, sac).","Le mode Nuit s’active seul (lune jaune en haut). Touchez-le et poussez la durée au maximum.","Retardateur 3 s, puis ne touchez plus à rien."],
+  a:"À main levée, l’iPhone limite la pose à quelques secondes ; bien posé, il peut aller jusqu’à 30 s."}},
+{id:"etoiles",n:"Voie lactée et ciel étoilé",c:1,k:"astro étoiles astrophoto",
+ C:{m:"M",f:"f/3.5",t:"13 s à 18 mm",iso:"3200",wb:"Lumière du jour",af:"Manuelle (MF) sur une étoile",me:"—",dr:"Retardateur 2 s",st:"Neutre",ex:"—",fmt:"RAW",tr:"Obligatoire",
+  s:["Trépied, zoom à 18 mm, objectif sur MF, stabilisateur sur OFF.","Mode M : f/3.5, 13 s, ISO 3200, format RAW.","En visée écran, zoomez ×10 sur l’étoile la plus brillante et tournez la bague jusqu’à ce qu’elle soit un point minuscule.","Retardateur 2 s et déclenchez. Vérifiez l’image en zoomant."],
+  a:"Si vous zoomez, la pose doit raccourcir : le calcul plus bas donne la limite exacte. Choisissez une nuit sans lune, loin des lumières."},
+ I:{obj:"1×",mode:"Photo (mode Nuit)",ex:"0 (−0,3 si trop clair)",nuit:"30 s (max)",tim:"3 s",tr:"Obligatoire",
+  s:["Trépied indispensable : le téléphone doit être parfaitement immobile.","Visez le ciel, attendez le mode Nuit et réglez la durée sur 30 s.","Retardateur 3 s, ne bougez plus jusqu’à la fin."],
+  a:"Un premier plan (arbre, maison) faiblement éclairé rend la photo bien plus belle que le ciel seul."}},
+{id:"lune",n:"Lune",c:1,k:"pleine lune croissant",
+ C:{m:"M",f:"f/8",t:"1/200",iso:"100",wb:"Lumière du jour",af:"MF en visée écran ×10",me:"Partielle",dr:"Retardateur 2 s",ex:"—",tr:"Conseillé",
+  s:["Zoomez à 55 mm, le maximum de l’objectif de kit.","Mode M : f/8, 1/200, ISO 100. La Lune est en plein soleil : il faut une pose courte.","Mise au point en visée écran ×10 sur le bord de la Lune.","Recadrez ensuite : à 55 mm la Lune reste petite."],
+  a:"Si la Lune est blanche sans détails, passez à 1/400. Pour un fin croissant, rallongez à 1/100."},
+ I:{obj:"2×",mode:"Photo",ex:"−2 à −3",nuit:"Désactivé",tr:"Conseillé",
+  s:["Passez au 2×.","Appui long sur la Lune : « Verrouillage AE/AF » apparaît.","Glissez le soleil vers le bas jusqu’à voir les cratères (vers −2)."],
+  a:"Au-delà de 2×, c’est un zoom numérique qui abîme l’image : mieux vaut recadrer après."}},
+{id:"feux",n:"Feux d’artifice",c:1,k:"14 juillet fête",
+ C:{m:"M",f:"f/11",t:"Pose B, 3 à 6 s",iso:"100",wb:"Lumière du jour",af:"MF réglée à l’avance",me:"—",dr:"Télécommande ou appli",ex:"—",tr:"Obligatoire",
+  s:["Avant le début, faites la mise au point sur un lampadaire lointain puis passez en MF.","Mode M, f/11, ISO 100, vitesse sur BULB.","Ouvrez au départ de la fusée, fermez après 1 à 3 explosions (3 à 6 s).","Déclenchez avec l’appli Canon Camera Connect ou une télécommande pour ne pas bouger."],
+  a:"Cadrez large au début (18 mm) : on ne sait pas où les fusées éclatent. Resserrez ensuite."},
+ I:{obj:"1×",mode:"Photo + Live Photo",ex:"−1",nuit:"Désactivé",live:"Activé",tr:"Conseillé",
+  s:["Appui long sur la zone du ciel visée : mise au point et exposition sont bloquées.","Baissez l’exposition à −1 pour garder les couleurs.","Déclenchez en Live Photo puis essayez « Pose longue » dans Photos, ou faites une rafale."],
+  a:"Le mode Nuit floute les fusées : laissez-le désactivé."}},
+{id:"phares",n:"Traînées de phares",c:1,k:"voitures route lumière",
+ C:{m:"M",f:"f/11",t:"15 à 30 s",iso:"100",af:"MF",me:"—",dr:"Retardateur 2 s",ex:"—",tr:"Obligatoire",
+  s:["Trépied au bord d’une route qui tourne (pont, rond-point).","Mode M : f/11, ISO 100, 20 s.","Mise au point sur la route puis MF.","Déclenchez juste avant l’arrivée des voitures."],
+  a:"Image trop claire ? Passez à f/16. Pas assez de traînées ? Allongez la pose jusqu’à 30 s."},
+ I:{obj:"1×",mode:"Photo + Live Photo",ex:"0",nuit:"Désactivé",live:"Activé",tr:"Conseillé",
+  s:["Posez le téléphone, Live Photo activé.","Déclenchez quand une voiture passe.","Dans Photos : « Live » › « Pose longue »."],
+  a:"Les traînées sont courtes (environ 3 s) : visez un endroit où les voitures passent près."}},
+{id:"neige",n:"Neige et plage",c:2,k:"blanc soleil sable",
+ C:{m:"Av",f:"f/8",t:"Auto",iso:"100",wb:"Lumière du jour",st:"Paysage",ex:"+1 (neige) · +2/3 (plage)",
+  s:["Av, f/8, ISO 100.","Correction d’exposition +1 sur la neige, +2/3 sur le sable.","Contrôlez l’histogramme : la neige doit être près du bord droit sans le toucher."],
+  a:"L’appareil croit que la neige est trop claire et la rend grise : il faut éclaircir volontairement."},
+ I:{obj:"0,5× ou 1×",mode:"Photo",ex:"+0,7 à +1",fmt:"HEIF Max 48 Mpx",
+  s:["Touchez le sujet principal.","Glissez le soleil vers le haut (+0,7 à +1) jusqu’à ce que la neige soit blanche.","Gardez un œil sur le ciel pour qu’il ne devienne pas tout blanc."],
+  a:"Par grand soleil, mettez la luminosité de l’écran au maximum pour bien juger."}},
+{id:"contre-jour",n:"Contre-jour",c:2,k:"soleil derrière silhouette",
+ C:{m:"Av",f:"f/8",t:"Auto (1/200 max avec flash)",iso:"100",me:"Partielle sur le sujet",ex:"+1 sur le sujet",
+  s:["Réglez la mesure sur Partielle (écran du bouton Q) et visez le visage, pas le ciel.","Ou sortez le flash intégré : il éclaire le sujet de face (flash d’appoint).","Pour une silhouette noire : mesure Évaluative et correction −1."],
+  a:"Le flash intégré porte à 2–3 m environ : rapprochez-vous de la personne."},
+ I:{obj:"1×",mode:"Photo",ex:"+0,3 après avoir touché le sujet",flash:"Activé si visage proche",
+  s:["Touchez le visage du sujet.","Montez un peu l’exposition (+0,3) si le visage reste sombre.","Pour une silhouette : touchez le ciel et descendez à −1."],
+  a:"L’iPhone combine déjà plusieurs images pour garder le ciel et le visage : souvent, il suffit de toucher le sujet."}},
+{id:"brouillard",n:"Brouillard",c:2,k:"brume matin",
+ C:{m:"Av",f:"f/8",t:"Auto",iso:"100–200",wb:"Nuageux",af:"One-Shot (MF si l’AF hésite)",st:"Paysage",ex:"+2/3",
+  s:["Av, f/8, correction +2/3 : sinon le brouillard sort gris.","Si l’autofocus cherche, basculez en MF.","Cherchez une forme sombre (arbre, clocher) qui ressort de la brume."],
+  a:"Le brouillard se lève vite au soleil : sortez tôt le matin, près des rivières."},
+ I:{obj:"1×",mode:"Photo",ex:"+0,3",fmt:"HEIF Max 48 Mpx",
+  s:["Touchez un élément net (arbre, poteau).","Exposition +0,3.","Évitez le 0,5× qui donne trop de vide."],
+  a:"Le style Standard garde l’ambiance douce ; évitez les styles très contrastés."}},
+{id:"portrait-ext",n:"Portrait en extérieur",c:3,k:"personne visage",
+ C:{m:"Av",f:"f/5.6 à 55 mm",t:"Auto (≥ 1/250)",iso:"100–200",af:"One-Shot · collimateur sur l’œil",st:"Portrait",ex:"+1/3",
+  s:["Placez la personne à l’ombre légère, pas en plein soleil.","Zoomez à 55 mm et reculez : le fond devient flou.","Av à f/5.6, le plus ouvert possible à 55 mm.","Choisissez le collimateur le plus proche des yeux et faites le point sur l’œil le plus proche."],
+  a:"Éloignez la personne du fond (3 m ou plus) : le flou d’arrière-plan sera bien plus marqué."},
+ I:{obj:"2×",mode:"Portrait",ex:"0 à +0,3",ap:"f/2.8",
+  s:["Mode Portrait, 2× : le visage n’est pas déformé.","Réglez l’ouverture (bouton ƒ) vers f/2.8 pour un flou naturel.","Touchez l’œil pour la mise au point."],
+  a:"Le flou et l’éclairage se modifient après coup dans Photos, bouton Modifier."}},
+{id:"portrait-int",n:"Portrait en intérieur",c:3,k:"maison fenêtre",
+ C:{m:"Av",f:"f/4–5.6",t:"Auto (≥ 1/60)",iso:"800–1600",af:"One-Shot · collimateur sur l’œil",st:"Portrait",
+  s:["Placez la personne de côté, près d’une fenêtre.","ISO 800 au départ ; passez à 1600 si la vitesse descend sous 1/60.","Évitez le flash intégré : il aplatit le visage."],
+  a:"Une feuille blanche tenue du côté opposé à la fenêtre éclaircit l’ombre du visage."},
+ I:{obj:"1× ou 2×",mode:"Portrait",ex:"0",ap:"f/2.8",
+  s:["Lumière de fenêtre sur le côté.","Mode Portrait, 1× si vous manquez de recul.","Essayez l’effet « Lumière naturelle » ou « Lumière studio »."],
+  a:"Évitez le plafonnier seul : il crée des ombres sous les yeux."}},
+{id:"groupe",n:"Photo de groupe",c:3,k:"famille repas",
+ C:{m:"Av",f:"f/8",t:"Auto (≥ 1/125)",iso:"200–400",dr:"Retardateur 10 s + continu",tr:"Conseillé",
+  s:["Trépied ou appui stable, zoom 18–24 mm.","f/8 pour que le premier et le dernier rang soient nets.","Mise au point sur une personne du rang du milieu.","Retardateur 10 s en continu : plusieurs photos d’affilée."],
+  a:"Faites toujours 3 ou 4 photos : il y a presque toujours quelqu’un qui ferme les yeux."},
+ I:{obj:"0,5× ou 1×",mode:"Photo",ex:"0",live:"Désactivé",tim:"10 s",tr:"Conseillé",
+  s:["Désactivez Live Photo.","Retardateur 10 s : l’iPhone prend alors une rafale de 10 photos.","Choisissez la meilleure dans Photos."],
+  a:"Au 0,5×, gardez les personnes loin des bords : elles y sont étirées."}},
+{id:"chien",n:"Chien et animaux en mouvement",c:4,k:"animal chat course",
+ C:{m:"Tv",f:"Auto",t:"1/1000",iso:"Auto",af:"AI Servo · collimateur central",dr:"Rafale (3 im/s)",
+  s:["Tv, 1/1000 pour figer la course.","Autofocus AI Servo : il suit l’animal tant que le déclencheur reste à mi-course.","Rafale, collimateur central sur l’animal.","Baissez-vous à hauteur de ses yeux."],
+  a:"Faites-le courir vers vous en ligne droite : c’est le plus facile à suivre. Sous les arbres, acceptez 1/500."},
+ I:{obj:"1×",mode:"Photo · rafale",ex:"0",nuit:"Désactivé",live:"Désactivé",
+  s:["Désactivez Live Photo et le mode Nuit : ils ralentissent.","Glissez le déclencheur vers la gauche pour une rafale.","Dans Photos, gardez les meilleures images de la rafale."],
+  a:"Le 1× est le plus lumineux, donc le plus net en mouvement. Évitez le 2× à l’intérieur."}},
+{id:"sport",n:"Sport et enfants qui bougent",c:4,k:"match vélo course",
+ C:{m:"Tv",f:"Auto",t:"1/1000",iso:"Auto",af:"AI Servo · collimateur central",dr:"Rafale (3 im/s)",
+  s:["Tv 1/1000 (1/500 pour un sport lent).","AI Servo, rafale.","Suivez le sujet avec le déclencheur à mi-course, puis déclenchez au bon moment."],
+  a:"Anticipez : visez l’endroit où l’action va se produire (le but, l’arrivée) plutôt que de courir après."},
+ I:{obj:"1×",mode:"Photo · rafale",ex:"0",nuit:"Désactivé",live:"Désactivé",
+  s:["Live Photo désactivé.","Glissez le déclencheur vers la gauche et maintenez.","Triez la rafale ensuite."],
+  a:"En plein jour l’iPhone fige bien le mouvement ; en salle de sport, les images seront plus floues."}},
+{id:"oiseaux",n:"Oiseaux et faune",c:4,k:"mangeoire nature",
+ C:{m:"Tv",f:"Auto",t:"1/1000",iso:"Auto",af:"AI Servo · collimateur central",dr:"Rafale (3 im/s)",ex:"+1/3 sur fond de ciel",
+  s:["Zoom à 55 mm, Tv 1/1000.","AI Servo et rafale.","Visez l’œil de l’oiseau avec le collimateur central."],
+  a:"À 55 mm il faut être très près : installez-vous près d’une mangeoire et attendez. Pour aller plus loin, il faut un téléobjectif (55-250 mm)."},
+ I:{obj:"2×",mode:"Photo · rafale",ex:"0",live:"Désactivé",
+  s:["Approchez-vous lentement.","2×, rafale.","Recadrez ensuite."],
+  a:"L’iPhone 17 n’a pas de vrai téléobjectif : pour les oiseaux, le Canon reste bien meilleur."}},
+{id:"macro",n:"Macro : fleurs et insectes",c:5,k:"proche gros plan",
+ C:{m:"Av",f:"f/8",t:"Auto (≥ 1/200)",iso:"200–400",af:"MF (avancer / reculer)",tr:"Conseillé",
+  s:["Zoomez à 55 mm et approchez-vous jusqu’à 25 cm (distance minimale du kit).","f/8 : de près, la zone nette est très fine.","Passez en MF, puis avancez ou reculez doucement jusqu’à ce que le sujet soit net.","Choisissez un moment sans vent."],
+  a:"Des bonnettes macro (lentilles qui se vissent devant l’objectif) permettent de s’approcher bien plus, à petit prix."},
+ I:{obj:"0,5× (macro auto)",mode:"Photo",ex:"0",fmt:"HEIF Max 48 Mpx",
+  s:["Approchez-vous jusqu’à 2–3 cm : l’iPhone passe seul en macro (petite fleur jaune).","Si la bascule gêne, touchez la fleur pour la désactiver.","Bougez le téléphone d’avant en arrière plutôt que de toucher l’écran."],
+  a:"Activez « Contrôle du mode macro » dans les réglages de l’appareil photo pour garder le bouton fleur à l’écran."}},
+{id:"architecture",n:"Architecture et monuments",c:5,k:"église château bâtiment",
+ C:{m:"Av",f:"f/8",t:"Auto",iso:"100",af:"One-Shot en visée écran",tr:"Conseillé",
+  s:["Visée écran avec la grille affichée pour garder les verticales droites.","Tenez l’appareil bien droit : reculez plutôt que de pencher vers le haut.","Zoom 18–24 mm, f/8."],
+  a:"Les murs qui « tombent » se corrigent aussi au logiciel, mais on perd les bords : gardez de la marge autour."},
+ I:{obj:"0,5×",mode:"Photo",ex:"0",fmt:"HEIF Max 48 Mpx",
+  s:["Grille et niveau activés.","0,5× pour tout faire tenir.","Tenez le téléphone droit, sans pencher."],
+  a:"La déformation de l’ultra grand-angle est corrigée automatiquement."}},
+{id:"interieur",n:"Intérieur sombre et fête",c:5,k:"soirée noël maison",
+ C:{m:"Av",f:"f/3.5–4",t:"Auto (≥ 1/30)",iso:"1600–3200",
+  s:["Zoom à 18 mm : c’est là que l’objectif est le plus lumineux (f/3.5).","ISO 1600, jusqu’à 3200 si besoin.","Coudes serrés contre le corps.","Le flash intégré fige les gens qui bougent, mais rend le fond noir."],
+  a:"Au-delà de 1600 ISO le grain devient visible sur le 2000D : allumez une lampe de plus si possible."},
+ I:{obj:"1×",mode:"Photo",ex:"0",nuit:"Auto (1 à 3 s)",live:"Activé",
+  s:["Restez sur le 1×, le plus lumineux.","Si le mode Nuit s’affiche, gardez le téléphone immobile pendant le compte à rebours.","Pour des gens qui bougent, désactivez le mode Nuit."],
+  a:"Les guirlandes et bougies sont jolies en exposition −0,3 : l’ambiance reste chaude."}},
+{id:"nourriture",n:"Nourriture",c:5,k:"plat repas cuisine",
+ C:{m:"Av",f:"f/5.6 à 55 mm",t:"Auto (≥ 1/60)",iso:"400–800",ex:"+1/3",
+  s:["Près d’une fenêtre, lumière de côté.","55 mm, f/5.6 pour un fond doux.","Vue de dessus pour une table, à 45° pour un plat avec du volume."],
+  a:"Le mode Aliments de la molette donne des couleurs vives sans rien régler."},
+ I:{obj:"1× ou 2×",mode:"Photo (ou Portrait)",ex:"+0,3",
+  s:["Lumière de fenêtre, pas de flash.","2× pour éviter de déformer l’assiette.","Montez un peu l’exposition (+0,3)."],
+  a:"Le mode Portrait floute joliment l’arrière-plan d’un plat."}}
+];
+const CR=[["wb","Balance des blancs"],["af","Mise au point"],["me","Mesure"],["dr","Déclenchement"],["st","Style d’image"],["ex","Correction expo"],["fmt","Format"],["tr","Trépied"]];
+const IR=[["ap","Ouverture (Portrait)"],["nuit","Mode Nuit"],["flash","Flash"],["live","Live Photo"],["sty","Style photo"],["tim","Retardateur"],["tr","Trépied"]];
+const $=i=>document.getElementById(i);
+let st={dev:"canon",scene:"paysage",fav:[],q:"",fl:18,ap:"3.5"};
+try{Object.assign(st,JSON.parse(localStorage.getItem("fiches-photo")||"{}"))}catch(e){}
+const h=location.hash.slice(1);if(S.some(s=>s.id===h))st.scene=h;
+function save(){try{localStorage.setItem("fiches-photo",JSON.stringify({dev:st.dev,fav:st.fav,fl:st.fl,ap:st.ap}))}catch(e){}}
+const cur=()=>S.find(s=>s.id===st.scene)||S[0];
+function tile(l,v,e){return `<div class="tile"><span>${l}</span><b>${v}</b>${e?`<em>${e}</em>`:""}</div>`}
+function rows(list,d){return list.filter(([k])=>d[k]!=null).map(([k,l])=>`<div class="row"><span>${l}</span><b>${d[k]}</b></div>`).join("")}
+function renderFiche(){
+  const s=cur(),c=st.dev==="canon",d=c?{...CD,...s.C}:{...ID,...s.I};
+  $("f-cat").textContent=CAT[s.c]+" · "+(c?"Canon EOS 2000D":"iPhone 17");
+  $("f-nom").textContent=s.n;
+  $("big").innerHTML=c?tile("Mode",d.m,MODE[d.m])+tile("Ouverture",d.f)+tile("Vitesse",d.t)+tile("ISO",d.iso)
+    :tile("Objectif",d.obj)+tile("Mode",d.mode)+tile("Exposition",d.ex)+tile("Format",d.fmt);
+  $("rows").innerHTML=rows(c?CR:IR,d);
+  $("steps").innerHTML=d.s.map(x=>`<li>${x}</li>`).join("");
+  $("tip").textContent=d.a;
+  $("both").innerHTML=`Même scène avec ${c?"l’iPhone 17":"le Canon"} : <button id="sw">voir la fiche</button>`;
+  $("sw").onclick=()=>setDev(c?"iphone":"canon");
+  const f=st.fav.includes(s.id);$("fav").setAttribute("aria-pressed",f);$("fav").textContent=f?"★":"☆";
+  $("fav").setAttribute("aria-label",f?"Retirer des favoris":"Ajouter aux favoris");
+}
+function renderChips(){
+  const order=[...S.filter(s=>st.fav.includes(s.id)),...S.filter(s=>!st.fav.includes(s.id))];
+  $("chips").innerHTML=order.map(s=>`<button role="tab" data-id="${s.id}" aria-current="${s.id===st.scene}">${st.fav.includes(s.id)?"★ ":""}${s.n}</button>`).join("");
+  const a=$("chips").querySelector("[aria-current=true]");if(a)a.scrollIntoView({block:"nearest",inline:"center"});
+}
+function renderAll(){
+  const q=st.q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const m=s=>!q||(s.n+" "+s.k+" "+CAT[s.c]).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q);
+  const html=CAT.map((c,i)=>{const l=S.filter(s=>s.c===i&&m(s));return l.length?`<div class="cat"><h3>${c}</h3><div class="grid">${l.map(s=>`<button data-id="${s.id}" aria-current="${s.id===st.scene}"><span>${s.n}</span>${st.fav.includes(s.id)?"<i>★</i>":""}</button>`).join("")}</div></div>`:""}).join("");
+  $("cats").innerHTML=html||`<p class="empty">Aucune scène ne correspond.</p>`;
+}
+function renderTools(){$("astro").hidden=st.dev!=="canon";$("iph").hidden=st.dev!=="iphone"}
+const STOPS=[30,25,20,15,13,10,8,6,5,4,3.2,2.5,2];
+const fmt=n=>(Math.round(n*10)/10).toString().replace(".",",")+" s";
+function calc(){
+  const f=+st.fl,N=+st.ap;$("fl").value=f;$("ap").value=st.ap;$("flv").textContent=f+" mm";
+  const npf=(35*N+30*3.72)/f,r5=500/(1.6*f),set=STOPS.find(x=>x<=npf)||2;
+  $("r-npf").textContent=fmt(npf);$("r-500").textContent=fmt(r5);$("r-set").textContent=fmt(set);
+}
+function all(){document.body.dataset.dev=st.dev;$("b-canon").setAttribute("aria-pressed",st.dev==="canon");$("b-iphone").setAttribute("aria-pressed",st.dev==="iphone");renderFiche();renderChips();renderAll();renderTools();calc();snap()}
+function setDev(d){st.dev=d;save();all()}
+function go(id,scroll){st.scene=id;history.replaceState(null,"","#"+id);all();if(scroll){$("fiche").scrollIntoView({behavior:"smooth",block:"start"});$("fiche").focus({preventScroll:true})}}
+function step(n){const i=S.findIndex(s=>s.id===st.scene);go(S[(i+n+S.length)%S.length].id)}
+function snap(){window.claude?.hot?.snapshot?.(()=>({...st}))}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>setDev(b.dataset.dev));
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.id)};
+$("cats").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.id,true)};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+addEventListener("keydown",e=>{if(e.target.matches("input,select"))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+$("fav").onclick=()=>{const id=st.scene;st.fav=st.fav.includes(id)?st.fav.filter(x=>x!==id):[...st.fav,id];save();all()};
+$("q").oninput=e=>{st.q=e.target.value;renderAll();snap()};
+$("fl").oninput=e=>{st.fl=+e.target.value;save();calc();snap()};
+$("ap").onchange=e=>{st.ap=e.target.value;save();calc();snap()};
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(S.some(s=>s.id===h)&&h!==st.scene){st.scene=h;all()}});
+addEventListener("claude:export",e=>e.detail.setRows("#cats",S.map(s=>({Scène:s.n,Catégorie:CAT[s.c],"Canon":Object.entries({...CD,...s.C}).filter(([k])=>!["s","a"].includes(k)).map(([k,v])=>k+" : "+v).join(" ; "),"iPhone":Object.entries({...ID,...s.I}).filter(([k])=>!["s","a"].includes(k)).map(([k,v])=>k+" : "+v).join(" ; ")}))));
+function start(d){if(d&&d.scene)Object.assign(st,d);$("q").value=st.q||"";all()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
